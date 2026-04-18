@@ -1,17 +1,3 @@
-# Copyright 2023 LiveKit, Inc.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
 ARG TEMPLATE_TAG=latest
 
 FROM livekit/egress-templates:$TEMPLATE_TAG AS template
@@ -50,7 +36,7 @@ RUN find cmd/server/templates/ -name *.map | xargs rm
 RUN CGO_ENABLED=1 GOOS=linux GOARCH=${TARGETARCH} GO111MODULE=on GODEBUG=disablethp=1 go build -a -o egress ./cmd/server
 
 # install tini
-ENV TINI_VERSION v0.19.0
+ENV TINI_VERSION=v0.19.0
 
 ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini-${TARGETARCH} /tini
 RUN chmod +x /tini
@@ -58,6 +44,9 @@ RUN chmod +x /tini
 FROM livekit/gstreamer:1.24.12-prod
 
 ARG TARGETPLATFORM
+
+# set timezone
+ENV TZ=Asia/Ho_Chi_Minh
 
 # install deps
 RUN apt-get update && \
@@ -69,7 +58,10 @@ RUN apt-get update && \
     unzip \
     wget \
     xvfb \
-    gstreamer1.0-plugins-base-
+    gstreamer1.0-plugins-base- \
+    tzdata \
+    && ln -snf /usr/share/zoneinfo/Asia/Ho_Chi_Minh /etc/localtime \
+    && echo "Asia/Ho_Chi_Minh" > /etc/timezone
 
 # install chrome
 COPY --from=livekit/chrome-installer:125.0.6422.141 /chrome-installer /chrome-installer

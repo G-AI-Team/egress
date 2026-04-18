@@ -81,7 +81,18 @@ func getUploader(conf *config.StorageConfig) (*store, error) {
 	)
 	switch {
 	case conf.S3 != nil:
-		s, err = storage.NewS3(conf.S3)
+		// Check if we should use a fixed AWS SDK for S3-compatible services
+		// that don't support AWS SDK Go v2's newer checksum features
+		if os.Getenv("USE_S3_SDK_V1") == "true" {
+			// Use AWS SDK Go v1 (deprecated but more compatible)
+			s, err = NewS3V1(conf.S3)
+		} else if os.Getenv("USE_S3_SDK_V2_FIXED") == "true" {
+			// Use AWS SDK Go v2 with RequestChecksumCalculation=WhenRequired
+			// This is the recommended approach for S3-compatible services
+			s, err = NewS3V2Fixed(conf.S3)
+		} else {
+			s, err = storage.NewS3(conf.S3)
+		}
 		name = "S3"
 	case conf.GCP != nil:
 		s, err = storage.NewGCP(conf.GCP)
